@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>XEON-OXZVR | RAXZYZZ v23.5</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --accent: #ff003c;
+            --accent-glow: rgba(255, 0, 60, 0.6);
+            --neon-blue: #00f2ff;
+            --bg-dark: #050505;
+            --glass: rgba(15, 15, 15, 0.95);
+            --border-glass: rgba(255, 255, 255, 0.08);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        body, html { 
+            margin: 0; padding: 0; width: 100%; height: 100%; 
+            background: var(--bg-dark); color: #fff; 
+            font-family: 'Rajdhani', sans-serif; overflow: hidden; 
+        }
+
+        #canvas-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -2; opacity: 0.5; }
+        .grid-overlay {
+            position: fixed; inset: 0;
+            background-image: linear-gradient(var(--border-glass) 1px, transparent 1px), linear-gradient(90deg, var(--border-glass) 1px, transparent 1px);
+            background-size: 40px 40px; z-index: -1; transform: perspective(1000px) rotateX(60deg);
+            transform-origin: center top; animation: gridMove 3s linear infinite;
+        }
+        @keyframes gridMove { from { background-position: 0 0; } to { background-position: 0 40px; } }
+
+        /* AUTH GATE */
+        #auth-gate { 
+            position: fixed; inset: 0; display: flex; justify-content: center; 
+            align-items: center; background: #000; z-index: 9999; 
+            transition: 1s cubic-bezier(0.85, 0, 0.15, 1);
+        }
+        #auth-gate.access-granted { transform: translateY(-100%); opacity: 0; visibility: hidden; }
+        
+        .auth-card { 
+            width: 90%; max-width: 400px; padding: 35px 25px; 
+            background: var(--glass); border: 1px solid var(--accent); 
+            border-radius: 25px; text-align: center; backdrop-filter: blur(25px);
+            box-shadow: 0 0 40px rgba(0,0,0,1), 0 0 20px var(--accent-glow);
+            max-height: 90vh; overflow-y: auto;
+        }
+
+        .auth-tabs { display: flex; gap: 10px; margin-bottom: 20px; background: rgba(0,0,0,0.6); padding: 5px; border-radius: 15px; }
+        .auth-tab-btn { flex: 1; background: none; border: none; color: #555; padding: 12px; cursor: pointer; font-family: 'Orbitron'; font-size: 10px; border-radius: 10px; transition: 0.3s; }
+        .auth-tab-btn.active { background: var(--accent); color: #fff; box-shadow: 0 0 15px var(--accent-glow); }
+
+        .luxury-input { 
+            width: 100%; padding: 14px; background: rgba(0,0,0,0.5); 
+            border: 1px solid var(--border-glass); color: #fff; 
+            border-radius: 12px; font-family: 'Rajdhani'; font-size: 15px; margin-bottom: 12px;
+            transition: 0.3s;
+        }
+        .luxury-input:focus { border-color: var(--neon-blue); box-shadow: 0 0 10px rgba(0, 242, 255, 0.2); }
+
+        .btn-mega { 
+            width: 100%; padding: 16px; background: linear-gradient(135deg, var(--accent), #80001a);
+            color: #fff; border: none; border-radius: 12px; font-weight: 700; 
+            font-family: 'Orbitron'; letter-spacing: 2px; cursor: pointer; transition: 0.3s;
+        }
+        .btn-mega:active { transform: scale(0.98); opacity: 0.8; }
+
+        /* Social Login UI */
+        .social-divider { margin: 20px 0; position: relative; height: 1px; background: var(--border-glass); }
+        .social-divider::after { content: "OR USE QUICK LINK"; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: #111; padding: 0 10px; font-size: 8px; color: #555; font-family: 'Orbitron'; }
+        
+        .social-group { display: flex; justify-content: center; gap: 15px; margin-top: 15px; }
+        .social-btn { width: 50px; height: 50px; border-radius: 50%; border: 1px solid var(--border-glass); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s; background: rgba(255,255,255,0.02); }
+        .social-btn:hover { border-color: var(--neon-blue); color: var(--neon-blue); transform: translateY(-3px); }
+        .social-btn.google:hover { color: #ea4335; border-color: #ea4335; }
+        .social-btn.phone:hover { color: #25d366; border-color: #25d366; }
+
+        /* DASHBOARD */
+        #dashboard { display: flex; flex-direction: column; width: 100%; height: 100%; opacity: 0; transition: 1.5s; visibility: hidden; }
+        #dashboard.visible { opacity: 1; visibility: visible; }
+        
+        .top-bar { padding: 0 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-glass); background: rgba(0,0,0,0.9); height: 75px; }
+        .content-area { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 110px; }
+        
+        .page { display: none; }
+        .page.active { display: block; animation: pageIn 0.5s ease; }
+        @keyframes pageIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+        .glass-card { background: var(--glass); padding: 20px; border-radius: 20px; border: 1px solid var(--border-glass); margin-bottom: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); position: relative; overflow: hidden; }
+        
+        .nav-bar { 
+            position: fixed; bottom: 0; width: 100%; height: 85px; 
+            background: rgba(0,0,0,0.95); border-top: 1px solid var(--accent); 
+            display: flex; overflow-x: auto; align-items: center; 
+            padding: 0 15px; gap: 20px; z-index: 1000; 
+            scrollbar-width: none;
+        }
+        .nav-bar::-webkit-scrollbar { display: none; }
+        
+        .nav-btn { color: #555; text-decoration: none; display: flex; flex-direction: column; align-items: center; min-width: 65px; transition: 0.3s; }
+        .nav-btn.active { color: var(--accent); transform: translateY(-5px); }
+        .nav-btn i { font-size: 20px; margin-bottom: 5px; }
+        .nav-btn span { font-size: 7px; font-family: 'Orbitron'; font-weight: 700; text-transform: uppercase; }
+
+        #ai-chat-box { height: 250px; overflow-y: auto; background: rgba(0,0,0,0.3); border-radius: 10px; padding: 10px; margin-bottom: 10px; font-family: 'Share Tech Mono'; font-size: 12px; }
+        .msg { margin-bottom: 10px; padding: 8px; border-radius: 8px; max-width: 80%; word-wrap: break-word; }
+        .msg.user { background: var(--accent); align-self: flex-end; margin-left: auto; }
+        .msg.bot { background: #333; border-left: 3px solid var(--neon-blue); }
+
+        #iqc-result-container img, #waifu-container img { max-width: 100%; border-radius: 10px; border: 1px solid var(--accent); margin-top: 15px; display: none; }
+        
+        #tt-result-container { margin-top: 15px; display: none; text-align: center; }
+        #tt-result-container img { width: 100%; border-radius: 10px; border: 1px solid var(--neon-blue); margin-bottom: 10px; }
+
+        #toaster { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; padding: 10px 25px; border-radius: 5px; font-family: 'Orbitron'; font-size: 10px; display: none; z-index: 10002; box-shadow: 0 0 15px var(--accent-glow); }
+        
+        .creator-tag { font-family: 'Share Tech Mono'; font-size: 10px; color: var(--accent); margin-top: 10px; display: block; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+<div class="grid-overlay"></div>
+<canvas id="canvas-bg"></canvas>
+<div id="toaster">NOTIFY</div>
+
+<div id="auth-gate">
+    <div class="auth-card">
+        <h1 style="font-family: 'Orbitron'; letter-spacing: 10px; margin: 0;">XEON</h1>
+        <p style="font-size: 9px; color: var(--accent); margin-bottom: 25px; letter-spacing: 2px;">SECURE ACCESS V23.5</p>
+        
+        <div class="auth-tabs">
+            <button id="tab-login" class="auth-tab-btn active" onclick="switchAuth('login')">LOGIN</button>
+            <button id="tab-reg" class="auth-tab-btn" onclick="switchAuth('reg')">REGISTER</button>
+        </div>
+        
+        <div id="login-panel">
+            <input type="text" id="user-id" class="luxury-input" placeholder="USERNAME / IDENTITY">
+            <input type="password" id="user-pass" class="luxury-input" placeholder="PASSWORD">
+            <button class="btn-mega" onclick="handleLogin()">INITIALIZE</button>
+        </div>
+
+        <div id="reg-panel" style="display:none;">
+            <input type="text" id="reg-user" class="luxury-input" placeholder="CREATE USERNAME">
+            <input type="password" id="reg-pass" class="luxury-input" placeholder="CREATE PASSWORD">
+            <button class="btn-mega" onclick="handleRegister()" style="background: linear-gradient(135deg, #0044ff, #00f2ff);">CREATE DATA</button>
+        </div>
+
+        <div class="social-divider"></div>
+        <div class="social-group">
+            <div class="social-btn google" onclick="socialAuth('Google')" title="Login with Google"><i class="fab fa-google"></i></div>
+            <div class="social-btn" onclick="socialAuth('Email')" title="Login with Email"><i class="fas fa-envelope"></i></div>
+            <div class="social-btn phone" onclick="socialAuth('Phone')" title="Login with Phone"><i class="fas fa-phone-alt"></i></div>
+        </div>
+    </div>
+</div>
+
+<div id="dashboard">
+    <div class="top-bar">
+        <div style="font-family: 'Orbitron'; font-size: 11px;"><span style="color:var(--accent);">ID:</span> <span id="display-name">GUEST</span></div>
+        <div id="live-clock" style="color: var(--neon-blue); font-family: 'Share Tech Mono';">00:00:00</div>
+    </div>
+
+    <div class="content-area">
+        <div id="p1" class="page active">
+            <h2 style="font-family: 'Orbitron'; color: var(--accent);">HOME_CORE</h2>
+            <div class="glass-card">
+                <p style="font-style: italic; color: #aaa; border-left: 3px solid var(--accent); padding-left: 10px;">"Kesuksesan sejati adalah bangkit lebih kuat setiap kali sistem hidupmu mengalami crash."</p>
+                <span class="creator-tag">Created by: RAXZYZZ</span>
+            </div>
+            <div class="glass-card">
+                <h4 style="font-family: 'Orbitron'; font-size: 11px; margin:0 0 10px 0;">SYSTEM STATUS</h4>
+                <div style="font-family: 'Share Tech Mono'; font-size: 12px; color: #555;">
+                    > NEURAL: <span style="color:var(--neon-blue)">CONNECTED</span><br>
+                    > SECURITY: <span style="color:var(--neon-blue)">HIGH</span><br>
+                    > DEVELOPER: <span style="color:var(--accent)">RAXZYZZ</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="p2" class="page">
+            <h2 style="font-family: 'Orbitron'; color: var(--accent);">IQC_MAKER</h2>
+            <div class="glass-card">
+                <input type="text" id="iqc-text" class="luxury-input" placeholder="Enter text...">
+                <button class="btn-mega" onclick="genIQC()">GENERATE IQC</button>
+                <div id="iqc-result-container">
+                    <img id="iqc-img" src="">
+                </div>
+            </div>
+        </div>
+
+        <div id="p3" class="page">
+            <h2 style="font-family: 'Orbitron'; color: var(--accent);">DDOS_ATTACK</h2>
+            <div class="glass-card">
+                <input type="text" class="luxury-input" placeholder="Target URL...">
+                <button class="btn-mega" onclick="toast('Launching Packets...')">START ATTACK</button>
+            </div>
+        </div>
+
+        <div id="p4" class="page">
+            <h2 style="font-family: 'Orbitron'; color: var(--accent);">RANDOM_WAIFU</h2>
+            <div class="glass-card" style="text-align: center;">
+                <button class="btn-mega" onclick="getWaifu()">GET NEW WAIFU</button>
+                <div id="waifu-container">
+                    <img id="waifu-img" src="">
+                </div>
+            </div>
+        </div>
+
+        <div id="p5" class="page">
+            <h2 style="font-family: 'Orbitron'; color: var(--accent);">CLAUDE_AI</h2>
+            <div class="glass-card">
+                <div id="ai-chat-box"></div>
+                <div style="display:flex; gap:5px;">
+                    <input type="text" id="ai-input" class="luxury-input" placeholder="Tanya sesuatu..." style="margin-bottom:0;">
+                    <button class="btn-mega" style="width:60px;" onclick="sendAI()"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div id="p6" class="page">
+            <h2 style="font-family: 'Orbitron'; color: var(--accent);">TT_DOWNLOADER</h2>
+            <div class="glass-card">
+                <input type="text" id="tt-url" class="luxury-input" placeholder="Paste TikTok Link...">
+                <button class="btn-mega" onclick="dlTikTok()">DOWNLOAD</button>
+                
+                <div id="tt-result-container">
+                    <p id="tt-title" style="font-size: 12px; color: var(--neon-blue);"></p>
+                    <img id="tt-thumb" src="">
+                    <button id="tt-dl-btn" class="btn-mega" style="background: var(--neon-blue); color: #000;">GET VIDEO</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="p7" class="page">
+            <h2 style="font-family: 'Orbitron'; color: var(--accent);">DONASI</h2>
+            <div class="glass-card" style="text-align:center;">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=RAXZYZZ_DONASI" style="border: 2px solid #fff; border-radius: 10px;">
+                <p style="font-size:10px; color:var(--neon-blue); margin-top:10px;">QRIS ADMIN</p>
+            </div>
+        </div>
+
+        <div id="p8" class="page">
+            <h2 style="font-family: 'Orbitron'; color: var(--accent);">SETTINGS</h2>
+            <div class="glass-card">
+                <h4 style="font-family: 'Orbitron'; font-size: 11px; margin:0 0 15px 0;">IDENTITY</h4>
+                <div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:10px; margin-bottom:20px;">
+                    <p style="font-size:12px; margin:0;">CREATED BY: <span style="color:var(--accent)">RAXZYZZ</span></p>
+                    <p style="font-size:10px; color:#555; margin:5px 0 0 0;">Version: Stable Release 23.5</p>
+                </div>
+                
+                <button class="btn-mega" onclick="window.open('https://t.me/xeyonn')" style="background: linear-gradient(135deg, #0088cc, #0044ff); margin-bottom:10px;">
+                    <i class="fab fa-telegram"></i> REQ FITUR
+                </button>
+                
+                <hr style="border:0; border-top:1px solid var(--border-glass); margin:20px 0;">
+                
+                <button class="btn-mega" onclick="location.reload()" style="background:#555; margin-bottom:10px;"><i class="fas fa-sign-out-alt"></i> LOGOUT SYSTEM</button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="nav-bar">
+        <a href="#" class="nav-btn active" onclick="go(1, this)"><i class="fas fa-home"></i><span>HOME</span></a>
+        <a href="#" class="nav-btn" onclick="go(2, this)"><i class="fas fa-qrcode"></i><span>IQC</span></a>
+        <a href="#" class="nav-btn" onclick="go(3, this)"><i class="fas fa-biohazard"></i><span>DDOS</span></a>
+        <a href="#" class="nav-btn" onclick="go(4, this)"><i class="fas fa-heart"></i><span>WAIFU</span></a>
+        <a href="#" class="nav-btn" onclick="go(5, this)"><i class="fas fa-robot"></i><span>AI</span></a>
+        <a href="#" class="nav-btn" onclick="go(6, this)"><i class="fab fa-tiktok"></i><span>TT-DL</span></a>
+        <a href="#" class="nav-btn" onclick="go(7, this)"><i class="fas fa-donate"></i><span>DONASI</span></a>
+        <a href="#" class="nav-btn" onclick="go(8, this)"><i class="fas fa-cog"></i><span>SETTINGS</span></a>
+    </nav>
+</div>
+
+<script>
+    const API_BASE = "https://www.api-g4nggaa.biz.id/api";
+    const KEY = "XEON_USER_DB_V2";
+
+    function toast(m) {
+        const t = document.getElementById('toaster');
+        t.innerText = m; t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 3000);
+    }
+
+    /* --- AUTH LOGIC (FIXED & IMPROVED) --- */
+    function switchAuth(mode) {
+        const loginPanel = document.getElementById('login-panel');
+        const regPanel = document.getElementById('reg-panel');
+        const tabLogin = document.getElementById('tab-login');
+        const tabReg = document.getElementById('tab-reg');
+
+        if(mode === 'login') {
+            loginPanel.style.display = 'block';
+            regPanel.style.display = 'none';
+            tabLogin.classList.add('active');
+            tabReg.classList.remove('active');
+        } else {
+            loginPanel.style.display = 'none';
+            regPanel.style.display = 'block';
+            tabLogin.classList.remove('active');
+            tabReg.classList.add('active');
+        }
+    }
+
+    function handleRegister() {
+        const u = document.getElementById('reg-user').value.trim();
+        const p = document.getElementById('reg-pass').value.trim();
+        
+        if(u.length < 3 || p.length < 3) return toast("Min. 3 Karakter!");
+        
+        let db = JSON.parse(localStorage.getItem(KEY)) || [];
+        
+        if(db.find(user => user.u.toLowerCase() === u.toLowerCase())) {
+            return toast("Username Sudah Dipakai!");
+        }
+
+        db.push({ u: u, p: p, rank: 'USER' });
+        localStorage.setItem(KEY, JSON.stringify(db));
+        
+        toast("Identity Created! Switching to Login...");
+        setTimeout(() => {
+            switchAuth('login');
+            document.getElementById('user-id').value = u;
+        }, 1000);
+    }
+
+    function handleLogin() {
+        const u = document.getElementById('user-id').value.trim();
+        const p = document.getElementById('user-pass').value.trim();
+
+        if(!u || !p) return toast("Lengkapi Data!");
+
+        // Master Account check
+        if(u === "RAXZYDJANEIRO" && p === "RAXZYDJANEIRO1") {
+            return enterDashboard("RAXZYDJANEIRO", "OWNER");
+        }
+
+        let db = JSON.parse(localStorage.getItem(KEY)) || [];
+        const found = db.find(user => user.u === u && user.p === p);
+
+        if(found) {
+            enterDashboard(found.u, found.rank || "USER");
+        } else {
+            toast("Identitas Tidak Valid!");
+        }
+    }
+
+    function socialAuth(provider) {
+        toast(`Connecting to ${provider} API...`);
+        setTimeout(() => {
+            enterDashboard(`${provider}_USER_${Math.floor(1000 + Math.random() * 9000)}`, "GUEST");
+        }, 1500);
+    }
+
+    function enterDashboard(name, rank) {
+        document.getElementById('display-name').innerText = name.toUpperCase();
+        document.getElementById('auth-gate').classList.add('access-granted');
+        document.getElementById('dashboard').classList.add('visible');
+        toast(`Authorized as ${rank}`);
+    }
+
+    /* --- TIKTOK DOWNLOADER --- */
+    async function dlTikTok() {
+        const urlInput = document.getElementById('tt-url').value;
+        if(!urlInput) return toast("Paste URL TikTok!");
+        toast("Bypassing Firewall...");
+        try {
+            const response = await fetch(`${API_BASE}/download/tiktok?url=${encodeURIComponent(urlInput)}`);
+            const data = await response.json();
+            if(data && data.result) {
+                const resContainer = document.getElementById('tt-result-container');
+                document.getElementById('tt-title').innerText = data.result.title || "TikT            color: #fff; border: none; border-radius: 12px; font-weight: 700; 
+            font-family: 'Orbitron'; letter-spacing: 2px; cursor: pointer; transition: 0.3s;
+        }
+        .btn-mega:active { transform: scale(0.98); opacity: 0.8; }
+
+        /* Social Login UI */
+        .social-divider { margin: 20px 0; position: relative; height: 1px; background: var(--border-glass); }
+        .social-divider::after { content: "OR USE QUICK LINK"; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: #111; padding: 0 10px; font-size: 8px; color: #555; font-family: 'Orbitron'; }
+        
+        .social-group { display: flex; justify-content: center; gap: 15px; margin-top: 15px; }
+        .social-btn { width: 50px; height: 50px; border-radius: 50%; border: 1px solid var(--border-glass); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s; background: rgba(255,255,255,0.02); }
+        .social-btn:hover { border-color: var(--neon-blue); color: var(--neon-blue); transform: translateY(-3px); }
+        .social-btn.google:hover { color: #ea4335; border-color: #ea4335; }
+        .social-btn.phone:hover { color: #25d366; border-color: #25d366; }
+
+        /* DASHBOARD */
+        #dashboard { display: flex; flex-direction: column; width: 100%; height: 100%; opacity: 0; transition: 1.5s; visibility: hidden; }
+        #dashboard.visible { opacity: 1; visibility: visible; }
+        
+        .top-bar { padding: 0 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-glass); background: rgba(0,0,0,0.9); height: 75px; }
+        .content-area { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 110px; }
+        
+        .page { display: none; }
+        .page.active { display: block; animation: pageIn 0.5s ease; }
+        @keyframes pageIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+        .glass-card { background: var(--glass); padding: 20px; border-radius: 20px; border: 1px solid var(--border-glass); margin-bottom: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); position: relative; overflow: hidden; }
+        
+        .nav-bar { 
+            position: fixed; bottom: 0; width: 100%; height: 85px; 
+            background: rgba(0,0,0,0.95); border-top: 1px solid var(--accent); 
+            display: flex; overflow-x: auto; align-items: center; 
+            padding: 0 15px; gap: 20px; z-index: 1000; 
+            scrollbar-width: none;
+        }
+        .nav-bar::-webkit-scrollbar { display: none; }
+        
+        .nav-btn { color: #555; text-decoration: none; display: flex; flex-direction: column; align-items: center; min-width: 65px; transition: 0.3s; }
+        .nav-btn.active { color: var(--accent); transform: translateY(-5px); }
+        .nav-btn i { font-size: 20px; margin-bottom: 5px; }
+        .nav-btn span { font-size: 7px; font-family: 'Orbitron'; font-weight: 700; text-transform: uppercase; }
+
+        #ai-chat-box { height: 250px; overflow-y: auto; background: rgba(0,0,0,0.3); border-radius: 10px; padding: 10px; margin-bottom: 10px; font-family: 'Share Tech Mono'; font-size: 12px; }
+        .msg { margin-bottom: 10px; padding: 8px; border-radius: 8px; max-width: 80%; word-wrap: break-word; }
+        .msg.user { background: var(--accent); align-self: flex-end; margin-left: auto; }
+        .msg.bot { background: #333; border-left: 3px solid var(--neon-blue); }
+
+        #iqc-result-container img, #waifu-container img { max-width: 100%; border-radius: 10px; border: 1px solid var(--accent); margin-top: 15px; display: none; }
+        
+        #tt-result-container { margin-top: 15px; display: none; text-align: center; }
+        #tt-result-container img { width: 100%; border-radius: 10px; border: 1px solid var(--neon-blue); margin-bottom: 10px; }
+
+        #toaster { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; padding: 10px 25px; border-radius: 5px; font-family: 'Orbitron'; font-size: 10px; display: none; z-index: 10002; box-shadow: 0 0 15px var(--accent-glow); }
+        
+        .creator-tag { font-family: 'Share Tech Mono'; font-size: 10px; color: var(--accent); margin-top: 10px; display: block; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+<div class="grid-overlay"></div>
+<canvas id="canvas-bg"></canvas>
+<div id="toaster">NOTIFY</div>
+
+<div id="auth-gate">
+    <div class="auth-card">
+        <h1 style="font-family: 'Orbitron'; letter-spacing: 10px; margin: 0;">XEON</h1>
+        <p style="font-size: 9px; color: var(--accent); margin-bottom: 25px; letter-spacing: 2px;">SECURE ACCESS V23.5</p>
+        
+        <div class="auth-tabs">
+            <button id="tab-login" class="auth-tab-btn active" onclick="switchAuth('login')">LOGIN</button>
+            <button id="tab-reg" class="auth-tab-btn" onclick="switchAuth('reg')">REGISTER</button>
+        </div>
+        
+        <div id="login-panel">
+            <input type="text" id="user-id" class="luxury-input" placeholder="USERNAME / IDENTITY">
+            <input type="password" id="user-pass" class="luxury-input" placeholder="PASSWORD">
+            <button class="btn-mega" onclick="handleLogin()">INITIALIZE</button>
+        </div>
+
+        <div id="reg-panel" style="display:none;">
+            <input type="text" id="reg-user" class="luxury-input" placeholder="CREATE USERNAME">
+            <input type="password" id="reg-pass" class="luxury-input" placeholder="CREATE PASSWORD">
+            <button class="btn-mega" onclick="handleRegister()" style="background: linear-gradient(135deg, #0044ff, #00f2ff);">CREATE DATA</button>
+        </div>
+
+        <div class="social-divider"></div>
+        <div class="social-group">
+            <div class="social-btn google" onclick="socialAuth('Google')" title="Login with Google"><i class="fab fa-google"></i></div>
+            <div class="social-btn" onclick="socialAuth('Email')" title="Login with Email"><i class="fas fa-envelope"></i></div>
+            <div class="social-btn phone" onclick="socialAuth('Phone')" title="Login with Phone"><i class="fas fa-phone-alt"></i></div>
+        </div>
+    </div>
+</div>
+
+<div id="dashboard">
+    <div class="top-bar">
+        <div style="font-family: 'Orbitron'; font-size: 11px;"><span style="color:var(--accent);">ID:</span> <span id="display-name">GUEST</span></div>
+        <div id="live-clock" style="color: var(--neon-blue); font-family: 'Share Tech Mono';">00:00:00</div>
+    </div>
+
+    <div class="content-area">
+        <div id="p1" class="page active">
+            <h2 style="font-family: 'Orbitron'; color: var(--accent);">HOME_CORE</h2>
+            <div class="glass-card">
+                <p style="font-style: italic; color: #aaa; border-left: 3px solid var(--accent); padding-left: 10px;">"Kesuksesan sejati adalah bangkit lebih kuat setiap kali sistem hidupmu mengalami crash."</p>
+                <span class="creator-tag">Created by: RAXZYZZ</span>
+            </div>
+            <div class="glass-card">
+                <h4 style="font-family: 'Orbitron'; font-size: 11px; margin:0 0 10px 0;">SYSTEM STATUS</h4>
+                <div style="font-family: 'Share Tech Mono'; font-size: 12px; color: #555;">
+                    > NEURAL: <span style="color:var(--neon-blue)">CONNECTED</span><br>
+                    > SECURITY: <span style="color:var(--neon-blue)">HIGH</span><br>
+                    > DEVELOPER: <span style="color:var(--accent)">RAXZYZZ</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="p2" class="page">
+            <h2 style="font-family: 'Orbitron'; color: var(--accent);">IQC_MAKER</h2>
+            <div class="glass-card">
+                <input type="text" id="iqc-text" class="luxury-input" placeholder="Enter text...">
+                <button class="btn-mega" onclick="genIQC()">GENERATE IQC</button>
+                <div id="iqc-result-container">
+                    <img id="iqc-img" src="">
+                </div>
+            </div>
+        </div>
+
+        <div id="p3" class="page">
+            <h2 style="font-family: 'Orbitron'; color: var(--accent);">DDOS_ATTACK</h2>
+            <div class="glass-card">
+                <input type="text" class="luxury-input" placeholder="Target URL...">
+                <button class="btn-mega" onclick="toast('Launching Packets...')">START ATTACK</button>
+            </div>
+        </div>
+
+        <div id="p4" class="page">
+            <h2 style="font-family: 'Orbitron'; color: var(--accent);">RANDOM_WAIFU</h2>
+            <div class="glass-card" style="text-align: center;">
+                <button class="btn-mega" onclick="getWaifu()">GET NEW WAIFU</button>
+                <div id="waifu-container">
+                    <img id="waifu-img" src="">
+                </div>
+            </div>
+        </div>
+
+        <div id="p5" class="page">
+            <h2 style="font-family: 'Orbitron'; color: var(--accent);">CLAUDE_AI</h2>
+            <div class="glass-card">
+                <div id="ai-chat-box"></div>
+                <div style="display:flex; gap:5px;">
+                    <input type="text" id="ai-input" class="luxury-input" placeholder="Tanya sesuatu..." style="margin-bottom:0;">
+                    <button class="btn-mega" style="width:60px;" onclick="sendAI()"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div id="p6" class="page">
+            <h2 style="font-family: 'Orbitron'; color: var(--accent);">TT_DOWNLOADER</h2>
+            <div class="glass-card">
+                <input type="text" id="tt-url" class="luxury-input" placeholder="Paste TikTok Link...">
+                <button class="btn-mega" onclick="dlTikTok()">DOWNLOAD</button>
+                
+                <div id="tt-result-container">
+                    <p id="tt-title" style="font-size: 12px; color: var(--neon-blue);"></p>
+                    <img id="tt-thumb" src="">
+                    <button id="tt-dl-btn" class="btn-mega" style="background: var(--neon-blue); color: #000;">GET VIDEO</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="p7" class="page">
+            <h2 style="font-family: 'Orbitron'; color: var(--accent);">DONASI</h2>
+            <div class="glass-card" style="text-align:center;">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=RAXZYZZ_DONASI" style="border: 2px solid #fff; border-radius: 10px;">
+                <p style="font-size:10px; color:var(--neon-blue); margin-top:10px;">QRIS ADMIN</p>
+            </div>
+        </div>
+
+        <div id="p8" class="page">
+            <h2 style="font-family: 'Orbitron'; color: var(--accent);">SETTINGS</h2>
+            <div class="glass-card">
+                <h4 style="font-family: 'Orbitron'; font-size: 11px; margin:0 0 15px 0;">IDENTITY</h4>
+                <div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:10px; margin-bottom:20px;">
+                    <p style="font-size:12px; margin:0;">CREATED BY: <span style="color:var(--accent)">RAXZYZZ</span></p>
+                    <p style="font-size:10px; color:#555; margin:5px 0 0 0;">Version: Stable Release 23.5</p>
+                </div>
+                
+                <button class="btn-mega" onclick="window.open('https://t.me/xeyonn')" style="background: linear-gradient(135deg, #0088cc, #0044ff); margin-bottom:10px;">
+                    <i class="fab fa-telegram"></i> REQ FITUR
+                </button>
+                
+                <hr style="border:0; border-top:1px solid var(--border-glass); margin:20px 0;">
+                
+                <button class="btn-mega" onclick="location.reload()" style="background:#555; margin-bottom:10px;"><i class="fas fa-sign-out-alt"></i> LOGOUT SYSTEM</button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="nav-bar">
+        <a href="#" class="nav-btn active" onclick="go(1, this)"><i class="fas fa-home"></i><span>HOME</span></a>
+        <a href="#" class="nav-btn" onclick="go(2, this)"><i class="fas fa-qrcode"></i><span>IQC</span></a>
+        <a href="#" class="nav-btn" onclick="go(3, this)"><i class="fas fa-biohazard"></i><span>DDOS</span></a>
+        <a href="#" class="nav-btn" onclick="go(4, this)"><i class="fas fa-heart"></i><span>WAIFU</span></a>
+        <a href="#" class="nav-btn" onclick="go(5, this)"><i class="fas fa-robot"></i><span>AI</span></a>
+        <a href="#" class="nav-btn" onclick="go(6, this)"><i class="fab fa-tiktok"></i><span>TT-DL</span></a>
+        <a href="#" class="nav-btn" onclick="go(7, this)"><i class="fas fa-donate"></i><span>DONASI</span></a>
+        <a href="#" class="nav-btn" onclick="go(8, this)"><i class="fas fa-cog"></i><span>SETTINGS</span></a>
+    </nav>
+</div>
+
+<script>
+    const API_BASE = "https://www.api-g4nggaa.biz.id/api";
+    const KEY = "XEON_USER_DB_V2";
+
+    function toast(m) {
+        const t = document.getElementById('toaster');
+        t.innerText = m; t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 3000);
+    }
+
+    /* --- AUTH LOGIC (FIXED & IMPROVED) --- */
+    function switchAuth(mode) {
+        const loginPanel = document.getElementById('login-panel');
+        const regPanel = document.getElementById('reg-panel');
+        const tabLogin = document.getElementById('tab-login');
+        const tabReg = document.getElementById('tab-reg');
+
+        if(mode === 'login') {
+            loginPanel.style.display = 'block';
+            regPanel.style.display = 'none';
+            tabLogin.classList.add('active');
+            tabReg.classList.remove('active');
+        } else {
+            loginPanel.style.display = 'none';
+            regPanel.style.display = 'block';
+            tabLogin.classList.remove('active');
+            tabReg.classList.add('active');
+        }
+    }
+
+    function handleRegister() {
+        const u = document.getElementById('reg-user').value.trim();
+        const p = document.getElementById('reg-pass').value.trim();
+        
+        if(u.length < 3 || p.length < 3) return toast("Min. 3 Karakter!");
+        
+        let db = JSON.parse(localStorage.getItem(KEY)) || [];
+        
+        if(db.find(user => user.u.toLowerCase() === u.toLowerCase())) {
+            return toast("Username Sudah Dipakai!");
+        }
+
+        db.push({ u: u, p: p, rank: 'USER' });
+        localStorage.setItem(KEY, JSON.stringify(db));
+        
+        toast("Identity Created! Switching to Login...");
+        setTimeout(() => {
+            switchAuth('login');
+            document.getElementById('user-id').value = u;
+        }, 1000);
+    }
+
+    function handleLogin() {
+        const u = document.getElementById('user-id').value.trim();
+        const p = document.getElementById('user-pass').value.trim();
+
+        if(!u || !p) return toast("Lengkapi Data!");
+
+        // Master Account check
+        if(u === "RAXZYDJANEIRO" && p === "RAXZYDJANEIRO1") {
+            return enterDashboard("RAXZYDJANEIRO", "OWNER");
+        }
+
+        let db = JSON.parse(localStorage.getItem(KEY)) || [];
+        const found = db.find(user => user.u === u && user.p === p);
+
+        if(found) {
+            enterDashboard(found.u, found.rank || "USER");
+        } else {
+            toast("Identitas Tidak Valid!");
+        }
+    }
+
+    function socialAuth(provider) {
+        toast(`Connecting to ${provider} API...`);
+        setTimeout(() => {
+            enterDashboard(`${provider}_USER_${Math.floor(1000 + Math.random() * 9000)}`, "GUEST");
+        }, 1500);
+    }
+
+    function enterDashboard(name, rank) {
+        document.getElementById('display-name').innerText = name.toUpperCase();
+        document.getElementById('auth-gate').classList.add('access-granted');
+        document.getElementById('dashboard').classList.add('visible');
+        toast(`Authorized as ${rank}`);
+    }
+
+    /* --- TIKTOK DOWNLOADER --- */
+    async function dlTikTok() {
+        const urlInput = document.getElementById('tt-url').value;
+        if(!urlInput) return toast("Paste URL TikTok!");
+        toast("Bypassing Firewall...");
+        try {
+            const response = await fetch(`${API_BASE}/download/tiktok?url=${encodeURIComponent(urlInput)}`);
+            const data = await response.json();
+            if(data && data.result) {
+                const resContainer = document.getElementById('tt-result-container');
+                document.getElementById('tt-title').innerText = data.result.title || "TikT
